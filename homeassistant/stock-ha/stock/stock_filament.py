@@ -107,6 +107,9 @@ def find(data, query):
     q = query.strip().lower()
     if q in data:
         return q
+    if not q:
+        sys.stderr.write("recherche vide : aucune reference correspondante\n")
+        sys.exit(2)
     exact = [k for k, v in data.items() if v.get("label", "").strip().lower() == q]
     if len(exact) == 1:
         return exact[0]
@@ -144,6 +147,11 @@ def main(argv):
             key, label, material, length = slug(argv[2]), argv[3], argv[4], float(argv[5])
             if length <= 0:
                 return 0
+            if not key:  # filament non identifie (ex. calibration) : pas de reference vide
+                log([now, "debit_ignore", "", label, material, fr(length), "", ""])
+                return 0
+            if not label.strip(" #"):
+                label = key
             g = grams_from_length(length, material)
             e = data.setdefault(key, {"label": label, "stock_g": 0.0, "tracked": False})
             e["label"] = label

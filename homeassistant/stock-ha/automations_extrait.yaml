@@ -90,6 +90,10 @@
     stock_label: >-
       {{ ([vendor, name or material] | select | join(' ') ~ ' #' ~ stock_color)
          | regex_replace('[^A-Za-z0-9 ._#()+-]', '') }}
+    # Faux si le slot ne renvoie aucune info (code, matiere, nom) : cas typique
+    # d'une calibration. On ne debite alors personne plutot que de creer une
+    # reference vide dans le stock.
+    filament_known: "{{ (material_code | string ~ material | string ~ name | string) | trim | length > 0 }}"
   actions:
     - choose:
         - conditions:
@@ -123,7 +127,7 @@
             - choose:
                 - conditions:
                     - condition: template
-                      value_template: "{{ delta_cm >= 0.01 and tray_sensor != '' }}"
+                      value_template: "{{ delta_cm >= 0.01 and tray_sensor != '' and filament_known }}"
                   sequence:
                     - action: system_log.write
                       data:
@@ -146,7 +150,7 @@
                   data:
                     message: >-
                       STOCK TRAY CHANGE (Creality, skipped) | Slot {{ tray_composite }}
-                      | Delta {{ delta_cm }}cm | Raison: pas de delta ou slot inconnu
+                      | Delta {{ delta_cm }}cm | Raison: pas de delta, slot inconnu ou filament non identifie
                     level: info
             - action: input_number.set_value
               target:
@@ -170,7 +174,7 @@
             - choose:
                 - conditions:
                     - condition: template
-                      value_template: "{{ delta_cm >= 0.01 and tray_sensor != '' }}"
+                      value_template: "{{ delta_cm >= 0.01 and tray_sensor != '' and filament_known }}"
                   sequence:
                     - action: system_log.write
                       data:
@@ -193,7 +197,7 @@
                   data:
                     message: >-
                       STOCK PRINT END (Creality, skipped) | Slot {{ tray_composite }}
-                      | Delta {{ delta_cm }}cm | Raison: pas de delta ou slot inconnu
+                      | Delta {{ delta_cm }}cm | Raison: pas de delta, slot inconnu ou filament non identifie
                     level: info
             # Conserve la reference au lieu de la remettre a 0 : permet une
             # reprise ulterieure (impression relancee, changement de bobine
@@ -210,7 +214,7 @@
             - choose:
                 - conditions:
                     - condition: template
-                      value_template: "{{ delta_cm >= 0.01 and tray_sensor != '' }}"
+                      value_template: "{{ delta_cm >= 0.01 and tray_sensor != '' and filament_known }}"
                   sequence:
                     - action: system_log.write
                       data:
